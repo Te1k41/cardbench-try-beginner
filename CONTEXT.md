@@ -14,7 +14,7 @@ Before you save, send or delete data, or put the app online: `docs/SECURITY.md`
 - `node tests/download-check.js`: saving a backup, from the page opened as a file. Seen: OK.
 
 ## Start
-Open `app/index.html` in a browser by double-click. Ready when it shows "Beat the card".
+Open `app/index.html` in a browser by double-click. Ready when it shows "Beat the Card!".
 
 ## Prove a change
 Follow `.claude/skills/verify/SKILL.md`.

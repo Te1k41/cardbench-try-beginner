@@ -1,4 +1,4 @@
-# Card game: beat the card
+# Beat the Card!
 
 **This is a test project**, made to try out building a small app with an AI helper. Expect rough edges.
 
