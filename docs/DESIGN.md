@@ -1,16 +1,16 @@
-# Card game app: design
+# Card maker: design
 
 ## How it should feel
-Simple and playful, like a game on a kitchen table.
+Simple and playful, like making cards at the kitchen table.
 
 ## Always
-- Big buttons for "draw" and "roll".
-- Card names and numbers that are easy to read.
-- Works on a phone screen and on a computer.
+- Show the card as it will look while it is being edited.
+- Use plain words on buttons.
+- Show a preview of the sheet before printing.
 
 ## Never
-- Instructions needed before a first turn.
-- A card deleted without asking "are you sure?"
+- Hide the main actions in menus.
+- Use technical words.
 
 ## Agreed
-2026-12-29: "yes one screen is ok" (said to the three pages as shown)
+2026-12-29: "yes"

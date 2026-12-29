@@ -1,64 +1,116 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Beat the Card!</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <main>
-    <h1>Beat the Card!</h1>
-    <p id="trouble" class="error" role="alert"></p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- nothing from the internet can be loaded or sent from this page -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src data:" />
+    <title>Card maker</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <h1>Card maker</h1>
+    <p id="status" role="status">Opening your card…</p>
+    <main id="editor">
+      <fieldset id="form" disabled>
+        <section>
+          <h2>Your cards</h2>
+          <div id="list"></div>
+          <button id="new-card" type="button">+ New card</button>
+        </section>
+        <section>
+          <h2>This card</h2>
+          <label>Name <input id="name" maxlength="30" autocomplete="off" /></label>
+          <label>Number <input id="number" maxlength="6" autocomplete="off" /></label>
+          <label>Text <textarea id="text" rows="4" maxlength="600"></textarea></label>
+          <label>Picture <input id="picture" type="file" accept="image/*" /></label>
+          <p id="picture-note" role="alert"></p>
+          <button id="remove-picture" type="button" hidden>Remove picture</button>
+          <label>How many copies <input id="copies" inputmode="numeric" maxlength="5" autocomplete="off" /></label>
+          <p id="copies-note" role="alert"></p>
+          <button id="delete-card" type="button">Delete this card</button>
+        </section>
+        <section>
+          <h2>Design of all your cards</h2>
+          <h3>Layout</h3>
+          <div id="layouts" class="choices"></div>
+          <h3>Border</h3>
+          <div id="borders" class="choices"></div>
+          <h3>Colours</h3>
+          <div id="colour-sets" class="choices"></div>
+          <p>Or mix your own:</p>
+          <div class="colours">
+            <label>Card colour <input id="paper" type="color" /></label>
+            <label>Border colour <input id="edge" type="color" /></label>
+            <label>Writing colour <input id="ink" type="color" /></label>
+          </div>
+          <h3>Back of the cards</h3>
+          <div id="backs" class="choices"></div>
+        </section>
+        <section>
+          <h2>Keep your cards safe</h2>
+          <p>A backup file holds all your cards and pictures. You can also give it to a friend.</p>
+          <button id="save-backup" type="button">Save a backup file</button>
+          <label>Load a backup file <input id="load-backup" type="file" accept=".json" /></label>
+          <p id="backup-note" role="status"></p>
+        </section>
+      </fieldset>
+      <section class="preview">
+        <h2>How it will look</h2>
+        <div class="zoom">
+          <div id="card" class="card"></div>
+        </div>
+        <p id="fit-note" role="alert"></p>
+        <button id="to-print" type="button" disabled>Print…</button>
+      </section>
+    </main>
 
-    <section id="setup">
-      <h2>Players</h2>
-      <form id="join" novalidate>
-        <label for="nickname">Nickname</label>
-        <input id="nickname" autocomplete="off">
-        <button>Add player</button>
-      </form>
-      <p id="joinProblem" class="error" role="alert"></p>
-      <ul id="players"></ul>
-      <button id="start" type="button">Start game</button>
+    <section id="printing" hidden>
+      <button id="to-editor" type="button">← Back to my cards</button>
+      <h2>Print your cards</h2>
+      <p>In the print window choose: paper <b>A4</b>, size <b>100%</b> (or "actual size"), and <b>one side</b> only.</p>
+      <ol>
+        <li><button type="button" data-print="fronts">Print the fronts</button></li>
+        <li>Put all the printed paper back, blank side ready to be printed. The test page below tells you which way.</li>
+        <li><button type="button" data-print="backs">Print the backs</button></li>
+      </ol>
+      <details open>
+        <summary>First time? Do this test page once, with ordinary paper</summary>
+        <ol>
+          <li>Draw a small pencil cross on one side of a blank sheet. Put it in the printer with the cross facing up.</li>
+          <li><button type="button" data-print="test1">Print test side 1</button></li>
+          <li>
+            Look at the sheet. Print on the <b>same side as the cross</b>: put it back with the print facing <b>down</b>. Print on the
+            <b>other side</b>: put it back with the print facing <b>up</b>. Remember this: it is how you turn your card paper too.
+          </li>
+          <li><button type="button" data-print="test2">Print test side 2</button></li>
+          <li>
+            Hold the sheet against a window. The boxes on both sides should be on top of each other, give or take 2 mm. Measure one box: 63 mm
+            wide and 88 mm high.
+          </li>
+        </ol>
+      </details>
+      <h2>What will be printed</h2>
+      <p id="count"></p>
+      <p id="fit-list" role="alert"></p>
+      <div id="sheets"></div>
     </section>
 
-    <section>
-      <h2 id="whose">Try a card</h2>
-      <ul id="scores"></ul>
-      <div id="card" class="card">No card drawn yet</div>
-      <div class="buttons">
-        <button id="draw" class="big">Draw a card</button>
-        <button id="roll" class="big" disabled>Roll the dice</button>
+    <div id="measure" class="card" aria-hidden="true"></div>
+
+    <template id="front-template">
+      <div class="face">
+        <div class="top"><span class="card-name"></span><span class="card-number"></span></div>
+        <div class="card-picture"><img alt="" hidden /></div>
+        <div class="card-text"></div>
       </div>
-      <div id="dice" class="dice"></div>
-      <p id="result" class="result" role="status"></p>
-      <button id="end" type="button" class="quiet" hidden>End game</button>
-    </section>
-
-    <section>
-      <h2>Make a card</h2>
-      <form id="make" novalidate>
-        <label for="name">Card name</label>
-        <input id="name" autocomplete="off">
-        <label for="number">Number (2 to 12)</label>
-        <input id="number" inputmode="numeric" autocomplete="off">
-        <p id="chance" role="status"></p>
-        <button id="save">Add card</button>
-        <button id="cancel" type="button" class="quiet" hidden>Cancel</button>
-      </form>
-      <p id="problem" class="error" role="alert"></p>
-      <h2>Your cards</h2>
-      <ul id="cards"></ul>
-      <h2>Backup</h2>
-      <button id="backup" type="button">Save a backup file</button>
-      <label for="restore">Load a backup file</label>
-      <input id="restore" type="file" accept=".json">
-      <p id="backupNote" role="status"></p>
-    </section>
-  </main>
-  <script src="rules.js"></script>
-  <script src="app.js"></script>
-</body>
+      <svg class="corners" viewBox="0 0 63 88" aria-hidden="true">
+        <circle cx="3" cy="3" r="4" /><circle cx="60" cy="3" r="4" /><circle cx="3" cy="85" r="4" /><circle cx="60" cy="85" r="4" />
+      </svg>
+    </template>
+    <script src="cards.js"></script>
+    <script src="store.js"></script>
+    <script src="draw.js"></script>
+    <script src="app.js"></script>
+  </body>
 </html>

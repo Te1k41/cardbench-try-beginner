@@ -1,303 +1,252 @@
-const KEY = 'card-game.cards';
-const $ = (id) => document.getElementById(id);
+// The screen: what is typed goes into the deck, the deck is saved and the card is drawn.
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const status = $('status');
+  const note = $('picture-note');
+  let deck;
+  let store;
+  let selected; // the id of the card on screen
 
-// Read from the browser every time, so a second open tab cannot write over cards it never saw.
-// Saved data that cannot be read is never written over.
-function load() {
-  const text = localStorage.getItem(KEY);
-  if (text === null) return [];
-  const cards = JSON.parse(text);
-  if (!Array.isArray(cards)) throw new Error('not a list of cards');
-  return cards;
-}
+  const current = () => deck.cards.find((c) => c.id === selected);
+  const title = (card, i) => card.name.trim() || 'Card ' + (i + 1) + ' (no name)';
 
-// change(cards) returns the new list; false when it could not be saved
-function update(change) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(change(load())));
-    $('trouble').textContent = '';
-    return true;
-  } catch {
-    $('trouble').textContent = 'Your cards could not be saved or read. Nothing was erased.';
-    return false;
+  function say(message, bad) {
+    status.textContent = message;
+    status.classList.toggle('bad', !!bad);
   }
-}
 
-function showCards() {
-  let cards = [];
-  try {
-    cards = load();
-  } catch {
-    $('trouble').textContent = 'Your saved cards could not be read. Nothing was erased.';
+  function draw() {
+    Draw.front($('card'), current(), deck.design);
+    drawChoices();
+    $('remove-picture').hidden = !current().picture;
+    $('fit-note').textContent = Draw.cutOff(current(), deck.design) ? 'The words do not fit on this card: the end is cut off. Make them shorter or try another layout.' : '';
+    $('list').replaceChildren(
+      ...deck.cards.map((card, i) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = title(card, i) + (card.copies > 1 ? ' × ' + card.copies : '');
+        button.setAttribute('aria-pressed', card.id === selected);
+        button.addEventListener('click', () => show(card.id));
+        return button;
+      }),
+    );
   }
-  $('cards').replaceChildren(
-    ...cards.map((c) => {
-      const li = document.createElement('li'),
-        text = document.createElement('span');
-      text.textContent = c.name + ', ' + c.number;
-      li.append(text, button('Change', c, () => edit(c)), button('Delete', c, () => remove(c)));
-      return li;
-    }),
-  );
-  if (!cards.length) $('cards').textContent = 'No cards yet. Make one above.';
-}
 
-function button(word, card, act) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'quiet';
-  b.textContent = word;
-  b.setAttribute('aria-label', word + ' ' + card.name);
-  b.addEventListener('click', act);
-  return b;
-}
-
-function showChance() {
-  const percent = Rules.chance($('number').value);
-  $('chance').textContent = percent === null ? '' : percent + '% chance to win it';
-}
-$('number').addEventListener('input', showChance);
-
-// the id of the card being changed; null while a new one is made
-let editing = null;
-
-function edit(card) {
-  editing = card?.id ?? null;
-  $('name').value = card?.name ?? '';
-  $('number').value = card?.number ?? '';
-  $('save').textContent = card ? 'Save changes' : 'Add card';
-  $('cancel').hidden = !card;
-  $('problem').textContent = '';
-  showChance();
-  if (card) $('name').focus();
-}
-$('cancel').addEventListener('click', () => edit(null));
-
-function remove(card) {
-  if (!confirm('Are you sure you want to delete "' + card.name + '"?')) return;
-  if (!update((cards) => cards.filter((c) => c.id !== card.id))) return;
-  if (editing === card.id) edit(null);
-  showCards();
-}
-
-$('backup').addEventListener('click', () => {
-  let cards;
-  try {
-    cards = load();
-  } catch {
-    return showCards();
+  // one picture button for each choice; a colour set shows its three colours
+  const choices = [];
+  function addChoice(holder, key, option, choose, isChosen, paint) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.key = key;
+    button.dataset.value = option.id;
+    const picture = document.createElement('span');
+    picture.className = key === 'colours' ? 'swatches' : 'thumb';
+    button.append(picture, option.name);
+    button.addEventListener('click', () => {
+      change(choose(option.id));
+      showDesign();
+    });
+    $(holder).append(button);
+    choices.push(() => {
+      button.setAttribute('aria-pressed', isChosen(option));
+      paint(picture, option);
+    });
   }
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([Rules.makeBackup(cards)], { type: 'application/json' }));
-  link.download = 'card-game-backup.json';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  $('backupNote').textContent = 'Backup made. Look for card-game-backup.json in your Downloads folder.';
-});
+  const small = (picture) => picture.firstElementChild || picture.appendChild(document.createElement('div'));
+  const drawChoices = () => choices.forEach((redraw) => redraw());
 
-$('restore').addEventListener('change', async () => {
-  const file = $('restore').files[0];
-  if (!file) return;
-  const text = await file.text();
-  let result;
-  const saved = update((cards) => {
-    result = Rules.readBackup(text, cards);
-    return result.cards || cards;
-  });
-  $('restore').value = '';
-  if (!saved) return;
-  $('backupNote').textContent = result.error || 'Backup loaded. Cards added: ' + result.added + '.';
-  showCards();
-});
-
-$('make').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const { card, error } = Rules.checkCard($('name').value, $('number').value);
-  $('problem').textContent = error || '';
-  if (error) return;
-  const change = (cards) =>
-    cards.some((c) => c.id === editing)
-      ? cards.map((c) => (c.id === editing ? { id: c.id, ...card } : c))
-      : [...cards, { id: crypto.randomUUID(), ...card }];
-  if (!update(change)) return;
-  edit(null);
-  $('name').focus();
-  showCards();
-});
-
-let drawn = null;
-// null until a game is started; without one, cards can be tried with no score
-let game = null;
-const names = [];
-// the dice of the drawn card; null until it is rolled
-let rolledDice = null;
-const GAME_KEY = 'card-game.game';
-
-// kept in the browser after every move, so closing the page loses nothing
-function keepGame() {
-  try {
-    if (game) localStorage.setItem(GAME_KEY, JSON.stringify({ game, drawn, dice: rolledDice, result: $('result').textContent }));
-    else localStorage.removeItem(GAME_KEY);
-  } catch {
-    $('trouble').textContent = 'This game could not be saved. Keep the page open until you finish.';
+  function showDesign() {
+    for (const key of ['paper', 'edge', 'ink']) $(key).value = deck.design[key];
   }
-}
 
-function bringBackGame() {
-  try {
-    const kept = JSON.parse(localStorage.getItem(GAME_KEY));
-    if (!kept?.game?.players?.[kept.game.next] || !Array.isArray(kept.game.aside)) return;
-    ({ game, drawn } = kept);
-    rolledDice = kept.dice;
-    names.push(...game.players.map((p) => p.name));
-    showPlayers();
-    showGame();
-    if (drawn) $('card').textContent = drawn.name + ', ' + drawn.number;
-    if (rolledDice) showDice(rolledDice);
-    $('result').textContent = kept.result;
-    // a card that was drawn still has to be rolled for: closing is no way to swap it
-    if (drawn && !rolledDice) {
-      $('draw').disabled = true;
-      $('roll').disabled = false;
+  function show(id) {
+    selected = id;
+    for (const field of ['name', 'number', 'text', 'copies']) $(field).value = current()[field];
+    $('picture').value = '';
+    note.textContent = '';
+    $('copies-note').textContent = '';
+    draw();
+  }
+
+  function showPrinting(on) {
+    if (on) {
+      Draw.sheets($('sheets'), deck);
+      const cards = deck.cards.reduce((sum, c) => sum + c.copies, 0);
+      const pages = Cards.sheetsOf(deck.cards).length;
+      const cut = deck.cards.flatMap((c, i) => (Draw.cutOff(c, deck.design) ? [title(c, i)] : []));
+      $('fit-list').textContent = cut.length ? 'Words are cut off on: ' + cut.join(', ') : '';
+      $('count').textContent = `${cards} card${cards > 1 ? 's' : ''} on ${pages} sheet${pages > 1 ? 's' : ''} of paper`;
     }
-  } catch {
-    // a saved game that cannot be read: start without one, the cards are kept apart from it
+    $('printing').hidden = !on;
+    $('editor').hidden = on;
+    window.scrollTo(0, 0);
   }
-}
 
-function row(text, ...more) {
-  const li = document.createElement('li'),
-    span = document.createElement('span');
-  span.textContent = text;
-  li.append(span, ...more);
-  return li;
-}
-
-function showPlayers() {
-  $('players').replaceChildren(
-    ...names.map((n, i) =>
-      row(n, button('Remove', { name: n }, () => {
-        names.splice(i, 1);
-        showPlayers();
-      })),
-    ),
-  );
-}
-
-function showGame() {
-  $('setup').hidden = !!game;
-  $('end').hidden = !game;
-  $('end').textContent = game?.winner ? 'New game' : 'End game';
-  $('whose').textContent = !game ? 'Try a card' : game.winner ? game.winner + ' wins!' : game.players[game.next].name + "'s turn";
-  $('scores').replaceChildren(...(game?.players ?? []).map((p) => row(p.name + ': ' + p.score + ' of 30')));
-  $('draw').disabled = !!game?.winner;
-  $('roll').disabled = true;
-}
-
-// where the dots sit on each face, as cells of a 3 by 3 grid counted from 0
-const PIPS = [[4], [2, 6], [2, 4, 6], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
-
-function showDice(values) {
-  $('dice').replaceChildren(
-    ...values.map((value) => {
-      const die = document.createElement('div');
-      die.className = 'die';
-      die.setAttribute('role', 'img');
-      die.setAttribute('aria-label', 'Die showing ' + value);
-      for (let cell = 0; cell < 9; cell++) {
-        const dot = document.createElement('span');
-        if (PIPS[value - 1].includes(cell)) dot.className = 'pip';
-        die.append(dot);
-      }
-      return die;
-    }),
-  );
-}
-
-function clearTable() {
-  showDice([]);
-  drawn = null;
-  rolledDice = null;
-  $('card').textContent = 'No card drawn yet';
-  $('result').textContent = '';
-}
-
-$('join').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const { name, error } = Rules.checkPlayer($('nickname').value, names);
-  $('joinProblem').textContent = error || '';
-  if (error) return;
-  names.push(name);
-  $('join').reset();
-  $('nickname').focus();
-  showPlayers();
-});
-
-$('start').addEventListener('click', () => {
-  if (names.length < 2) {
-    $('joinProblem').textContent = 'Add at least two players.';
-    return;
+  async function change(next) {
+    deck = next;
+    draw();
+    try {
+      await store.save(deck);
+      say('Saved on this computer');
+    } catch (error) {
+      if (error.message === 'changed-elsewhere') {
+        $('form').disabled = true;
+        say('Your card was changed in another window. Close this one, or reload it to go on.', true);
+      } else say('NOT saved. Keep this window open. The computer may be out of space: try a smaller picture.', true);
+    }
   }
-  $('joinProblem').textContent = '';
-  game = Rules.newGame(names);
-  clearTable();
-  showGame();
-  keepGame();
-});
 
-$('end').addEventListener('click', () => {
-  if (!game.winner && !confirm('Are you sure you want to end this game? The scores will be lost.')) return;
-  game = null;
-  clearTable();
-  showGame();
-  keepGame();
-});
+  async function smallPicture(file) {
+    const bitmap = await createImageBitmap(file);
+    const size = Cards.fitSize(bitmap.width, bitmap.height, 1200);
+    const canvas = document.createElement('canvas');
+    Object.assign(canvas, size);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, size.width, size.height);
+    const webp = canvas.toDataURL('image/webp', 0.9);
+    if (webp.startsWith('data:image/webp')) return webp;
+    // Safari answers with a large PNG: use JPEG, with white behind see-through parts
+    const brush = canvas.getContext('2d');
+    brush.globalCompositeOperation = 'destination-over';
+    brush.fillStyle = '#fff';
+    brush.fillRect(0, 0, size.width, size.height);
+    return canvas.toDataURL('image/jpeg', 0.9);
+  }
 
-$('draw').addEventListener('click', () => {
-  let cards;
+  for (const [holder, key, options] of [
+    ['layouts', 'layout', Cards.LAYOUTS],
+    ['borders', 'border', Cards.BORDERS],
+    ['backs', 'back', Cards.BACKS],
+  ])
+    for (const option of options)
+      addChoice(
+        holder,
+        key,
+        option,
+        (id) => Cards.setDesign(deck, key, id),
+        () => deck.design[key] === option.id,
+        (picture) => {
+          const design = { ...deck.design, [key]: option.id };
+          if (key === 'back') Draw.back(small(picture), design);
+          else Draw.front(small(picture), current(), design);
+        },
+      );
+  for (const set of Cards.COLOUR_SETS)
+    addChoice(
+      'colour-sets',
+      'colours',
+      set,
+      (id) => Cards.setColours(deck, id),
+      () => ['paper', 'edge', 'ink'].every((c) => deck.design[c] === set[c]),
+      (picture) => {
+        if (picture.firstChild) return;
+        for (const colour of [set.edge, set.paper, set.ink]) picture.appendChild(document.createElement('i')).style.background = colour;
+      },
+    );
+
   try {
-    cards = load();
+    store = await openStore();
+    deck = Cards.readDeck(await store.load());
   } catch {
-    return showCards();
-  }
-  if (!cards.length) {
-    $('result').textContent = 'Make a card first.';
+    say('Your saved card could not be opened. Nothing was changed or deleted. Close the app and ask for help.', true);
     return;
   }
-  if (game) {
-    // every card was won: shuffle them all back
-    if (cards.every((c) => game.aside.includes(c.id))) game.aside = [];
-    cards = Rules.pile(game, cards);
-  }
-  drawn = cards[Rules.below(cards.length)];
-  $('card').textContent = drawn.name + ', ' + drawn.number;
-  $('result').textContent = '';
-  showDice([]);
-  // one draw, one roll: nobody may throw a card back by drawing again
-  $('draw').disabled = true;
-  $('roll').disabled = false;
-  rolledDice = null;
-  keepGame();
-});
 
-$('roll').addEventListener('click', () => {
-  const dice = [Rules.below(6) + 1, Rules.below(6) + 1];
-  showDice(dice);
-  const won = Rules.wins(dice, drawn.number),
-    rolled = 'Dice: ' + dice[0] + ' + ' + dice[1] + ' = ' + (dice[0] + dice[1]) + '. ';
-  if (!game) {
-    $('result').textContent = rolled + (won ? 'You won it!' : 'Missed.');
-    $('roll').disabled = true;
-    $('draw').disabled = false;
-    return;
+  for (const field of ['name', 'number', 'text']) {
+    $(field).addEventListener('input', () => change(Cards.setCardField(deck, selected, field, $(field).value)));
   }
-  const who = game.players[game.next].name;
-  game = Rules.turn(game, drawn, dice);
-  $('result').textContent = rolled + who + (won ? ' won it: +' + drawn.number + '.' : ' missed.');
-  showGame();
-  rolledDice = dice;
-  keepGame();
-});
+  $('copies').addEventListener('input', () => {
+    const good = Cards.copiesFrom($('copies').value) !== null;
+    $('copies-note').textContent = good ? '' : `A whole number from 1 to 99. Still ${current().copies} for now.`;
+    if (good) change(Cards.setCardField(deck, selected, 'copies', $('copies').value));
+  });
+  $('copies').addEventListener('blur', () => {
+    $('copies').value = current().copies;
+    $('copies-note').textContent = '';
+  });
+  $('remove-picture').addEventListener('click', () => {
+    if (!confirm(`Remove the picture from "${title(current(), deck.cards.indexOf(current()))}"?`)) return;
+    $('picture').value = '';
+    change(Cards.setCardField(deck, selected, 'picture', ''));
+  });
+  $('new-card').addEventListener('click', () => {
+    const added = Cards.addCard(deck);
+    deck = added.deck;
+    show(added.id);
+    change(deck);
+    $('name').focus();
+  });
+  $('delete-card').addEventListener('click', () => {
+    const name = title(current(), deck.cards.indexOf(current()));
+    if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+    const left = Cards.removeCard(deck, selected);
+    deck = left.deck;
+    show(left.id);
+    change(deck);
+  });
+  for (const key of ['paper', 'edge', 'ink']) {
+    $(key).addEventListener('input', () => change(Cards.setDesign(deck, key, $(key).value)));
+  }
+  $('picture').addEventListener('change', async () => {
+    const file = $('picture').files[0];
+    if (!file) return;
+    note.textContent = '';
+    const id = selected; // another card may be chosen while the picture is read
+    let picture;
+    try {
+      picture = await smallPicture(file);
+    } catch {
+      note.textContent = 'That file is not a picture this app can read. Try a photo or a drawing (JPG or PNG).';
+      return;
+    }
+    await change(Cards.setCardField(deck, id, 'picture', picture));
+  });
 
-showCards();
-bringBackGame();
+  $('save-backup').addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([Cards.toBackup(deck)], { type: 'application/json' }));
+    link.download = 'my-cards-' + new Date().toLocaleDateString('sv') + '.cards.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    $('backup-note').textContent = 'Backup made: look for ' + link.download + ' in your Downloads folder.';
+  });
+  $('load-backup').addEventListener('change', async () => {
+    const file = $('load-backup').files[0];
+    if (!file) return;
+    let loaded;
+    try {
+      loaded = Cards.readBackup(await file.text());
+    } catch {
+      $('backup-note').textContent = 'That is not a card backup file. Nothing was changed.';
+      $('load-backup').value = '';
+      return;
+    }
+    $('load-backup').value = '';
+    const question = `Replace the ${deck.cards.length} card(s) here with the ${loaded.cards.length} card(s) in the file? The cards here will be gone unless you saved a backup of them.`;
+    if (!confirm(question)) {
+      $('backup-note').textContent = 'Nothing was changed.';
+      return;
+    }
+    deck = loaded;
+    showDesign();
+    show(deck.cards[0].id);
+    $('backup-note').textContent = 'Your backup is loaded.';
+    change(deck);
+  });
+
+  $('to-print').addEventListener('click', () => showPrinting(true));
+  $('to-editor').addEventListener('click', () => showPrinting(false));
+  for (const button of document.querySelectorAll('button[data-print]'))
+    button.addEventListener('click', () => {
+      document.body.dataset.print = button.dataset.print;
+      window.print();
+    });
+  // Ctrl+P or the browser menu: print the cards as they are now, not as they were
+  window.addEventListener('beforeprint', () => deck && Draw.sheets($('sheets'), deck));
+  window.addEventListener('afterprint', () => delete document.body.dataset.print);
+
+  showDesign();
+  show(deck.cards[0].id);
+  $('form').disabled = false;
+  $('to-print').disabled = false;
+  say('Changes are saved on this computer as you make them');
+})();

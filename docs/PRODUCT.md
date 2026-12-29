@@ -1,26 +1,24 @@
-# Card game app: product
+# Card maker: product
 
 ## Goal
-You and your friends make your own cards and try the game on screen.
-A card has a name and a number. A turn is drawing a card and rolling two dice.
+Design your own cards for a card game and print them at home, without design or coding skills.
 
 ## Who it is for
-The person making the game and their friends.
+The owner and their friends, printing on a home printer.
 
 ## What matters most
-1. Easy to change: adding or editing a card takes a few seconds.
-2. Easy for friends to join: no account, no instructions needed.
-3. Looks nice.
+1. The printout comes out right: correct size, lined up, readable once cut out.
+2. Quick and easy: a new card takes a minute or two, including choosing colours and a layout and adding a picture.
+3. More freedom to design, as long as it does not harm the first two.
 
 ## Never
-- Never lose the cards.
-- Never cheat on draws or dice rolls, or show players different results.
-- Never ask for an email, password or phone number. A nickname is enough.
+- Lose cards. Closing the app or a mistake keeps the work, and deleting a card asks first.
+- Send cards or pictures anywhere.
+- Require an account or payment.
 
 ## What it will not do
-- No selling and no ads.
-- No playing with strangers.
-- Not yet: playing from each friend's own phone. Friends play together on one screen.
+- Let people play the card game on screen.
+- Sell or order printed cards.
 
 ## Agreed
-2026-12-29: "C is good. its for me and my friends. cards have a name and a number, you draw a card and roll two dice", "yes thats right", "yes all good", "yes one screen is ok"
+2026-12-29: "yes, me and my friends. we print at home" / "that order is good. but I do want to choose colours and a layout and put a picture on a card" / "that fits, all three. yes" / "yes"

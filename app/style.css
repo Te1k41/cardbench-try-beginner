@@ -1,36 +1,566 @@
-* { box-sizing: border-box; }
-body { margin: 0; font: 18px/1.4 system-ui, sans-serif; background: #1f6f54; color: #222; }
-main { max-width: 34rem; margin: 0 auto; padding: 1rem; }
-h1 { color: #fff; text-align: center; margin: .5rem 0 1rem; }
-h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
-section { background: #fffaf0; border-radius: 14px; padding: 1rem; margin-bottom: 1rem; }
-.card { border: 3px solid #222; border-radius: 14px; background: #fff; min-height: 8rem; display: flex; align-items: center;
-  justify-content: center; text-align: center; font-size: 1.6rem; font-weight: 700; padding: 1rem; overflow-wrap: anywhere; }
-.buttons { display: flex; gap: .75rem; margin-top: .75rem; }
-button { font: inherit; font-weight: 700; min-height: 44px; padding: .5rem 1rem; border: 0; border-radius: 10px; background: #b3421f;
-  color: #fff; cursor: pointer; }
-button.big { flex: 1; min-height: 64px; font-size: 1.25rem; }
-button:disabled { background: #bbb4a8; color: #3d3a34; cursor: default; }
-.result { font-size: 1.3rem; font-weight: 700; text-align: center; min-height: 1.4em; margin: .75rem 0 0; }
-label { display: block; margin-bottom: .25rem; }
-input { font: inherit; width: 100%; min-height: 44px; padding: .4rem .6rem; border: 2px solid #777; border-radius: 8px; margin-bottom: .75rem; }
-.error { color: #a40000; font-weight: 700; }
-.error:empty { display: none; }
-#trouble { background: #fff; border-radius: 10px; padding: .75rem; }
-ul { list-style: none; margin: 0; padding: 0; }
-li { display: flex; align-items: center; gap: .5rem; padding: .5rem 0; border-top: 1px solid #ddd3c0; }
-li span { flex: 1; overflow-wrap: anywhere; }
-#problem + h2, ul + h2, #cards + h2 { margin-top: 1rem; }
-button.quiet { background: #5c574e; }
-#backup { margin-bottom: .75rem; }
-.dice { display: flex; justify-content: center; gap: 1.25rem; margin-top: 1rem; }
-.dice:empty { display: none; }
-.die { width: 7.5rem; height: 7.5rem; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center;
-  padding: .7rem; background: #fff; border: 3px solid #222; border-radius: 22px; box-shadow: 0 5px 0 #0003; }
-.pip { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #222; }
-#chance { font-weight: 700; margin: -.25rem 0 .75rem; }
-#chance:empty { display: none; }
-[hidden] { display: none !important; }
-#scores { margin-bottom: .75rem; }
-#end { margin-top: .75rem; }
-#players { margin: .5rem 0; }
+/* a kitchen table with things on it: warm, round and bright */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: radial-gradient(#ffffff99 2px, transparent 2.5px) 0 0 / 24px 24px #ffd9a8;
+  color: #2b2140;
+  margin: 0 auto;
+  max-width: 64rem;
+  padding: 1rem;
+}
+[hidden] {
+  display: none !important;
+}
+h1,
+h2,
+h3 {
+  font-family: 'Segoe Print', 'Chalkboard SE', 'Comic Sans MS', ui-rounded, cursive;
+}
+h1 {
+  margin: 0;
+  font-size: 2.2rem;
+  color: #b0276f;
+  text-shadow: 3px 3px 0 #fff;
+}
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  color: #55308f;
+}
+h3 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+}
+#status {
+  margin: 0.25rem 0 0.75rem;
+}
+#status.bad {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #fff;
+}
+#status.bad,
+#picture-note,
+#copies-note,
+#fit-note,
+#fit-list {
+  color: #a4161a;
+  font-weight: 600;
+}
+/* two columns, and the card stays in view while the page scrolls */
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: start;
+}
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+fieldset section,
+#printing .panel {
+  background: #fffdf8;
+  border: 3px solid #2b2140;
+  border-radius: 1rem;
+  box-shadow: 0 5px 0 #2b214033;
+  padding: 0.9rem;
+  margin-bottom: 1rem;
+}
+.preview {
+  position: sticky;
+  top: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 1rem;
+  border: 3px solid #2b2140;
+  background: #2f8f6b;
+  color: #fff;
+}
+.preview h2 {
+  color: #fff;
+}
+.preview .card {
+  box-shadow: 0 2mm 4mm #0006;
+}
+.zoom {
+  zoom: 1.3;
+}
+#fit-note,
+#fit-list {
+  background: #fff;
+  border-radius: 0.5rem;
+  padding: 0.4rem;
+}
+#fit-note {
+  max-width: 63mm;
+}
+#fit-note:empty,
+#fit-list:empty,
+#picture-note:empty,
+#copies-note:empty,
+#backup-note:empty {
+  display: none;
+}
+label {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+input:not([type='color']),
+textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  padding: 0.45rem;
+  border: 2px solid #8a7fa8;
+  border-radius: 0.6rem;
+}
+.colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.colours input {
+  display: block;
+  width: 4rem;
+  height: 2.75rem;
+}
+button {
+  font: inherit;
+  font-weight: 700;
+  color: #2b2140;
+  background: #ffe27a;
+  border: 2px solid #2b2140;
+  border-radius: 999px;
+  box-shadow: 0 3px 0 #2b2140;
+  min-height: 2.75rem;
+  padding: 0.4rem 1.1rem;
+  margin: 0.25rem 0;
+  cursor: pointer;
+}
+button:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+#delete-card,
+#remove-picture {
+  background: #ffd5d5;
+}
+#list,
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+#list {
+  max-height: 10rem;
+  overflow-y: auto;
+  padding-bottom: 4px;
+}
+#list button {
+  background: #fff;
+}
+#list button[aria-pressed='true'] {
+  background: #55308f;
+  color: #fff;
+}
+.choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  background: #fff;
+  border-radius: 0.75rem;
+  padding: 0.4rem;
+  width: 6.5rem;
+  font-size: 0.8rem;
+}
+.choices button[aria-pressed='true'] {
+  background: #ffe27a;
+  outline: 4px solid #b0276f;
+}
+.thumb {
+  display: block;
+  position: relative;
+  width: 18.9mm;
+  height: 26.4mm;
+  overflow: hidden;
+}
+.thumb > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: scale(0.3);
+  transform-origin: 0 0;
+  text-align: left;
+  font-weight: 400;
+}
+.swatches {
+  display: flex;
+  width: 100%;
+  height: 2rem;
+  border: 1px solid #2b2140;
+  border-radius: 0.4rem;
+  overflow: hidden;
+}
+.swatches i {
+  flex: 1;
+}
+#measure {
+  position: absolute;
+  left: -200mm;
+  top: 0;
+  visibility: hidden;
+}
+@media (max-width: 45rem) {
+  .zoom {
+    zoom: 1;
+  }
+}
+@media (max-height: 38rem) {
+  .zoom {
+    zoom: 1;
+  }
+}
+@media (max-height: 28rem) {
+  .zoom {
+    zoom: 0.7;
+  }
+  .preview h2 {
+    display: none;
+  }
+}
+/* a phone: the card stays at the top, everything else gets the whole width */
+@media screen and (max-width: 34rem) {
+  body {
+    padding: 0.5rem;
+  }
+  h1 {
+    font-size: 1.6rem;
+  }
+  main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview {
+    order: -1;
+    z-index: 2;
+    top: 0;
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 0.5rem;
+  }
+  .preview h2 {
+    display: none;
+  }
+  .preview .zoom {
+    zoom: 0.65;
+  }
+  .preview #fit-note {
+    max-width: 9rem;
+    margin: 0;
+    font-size: 0.85rem;
+  }
+  #printing #sheets .sheet {
+    zoom: 0.34;
+  }
+}
+/* a phone with the keyboard open: a smaller card, so that the typing stays in view */
+@media screen and (max-width: 34rem) and (max-height: 30rem) {
+  .preview .zoom {
+    zoom: 0.45;
+  }
+}
+
+.back,
+.back svg {
+  display: block;
+  width: 63mm;
+  height: 88mm;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* A4 paper with nine places for cards, centred so that front and back meet. */
+@page {
+  size: A4;
+  margin: 0;
+}
+.sheet {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  background: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.grid {
+  position: absolute;
+  left: 10.5mm;
+  top: 16.5mm;
+  display: grid;
+  grid-template-columns: repeat(3, 63mm);
+  grid-auto-rows: 88mm;
+}
+.bleed {
+  position: absolute;
+  left: 8.5mm;
+  top: 14.5mm;
+  width: 193mm;
+  height: 268mm;
+}
+.cut {
+  position: absolute;
+  border: 0 solid #888;
+}
+.cut.down {
+  top: 0;
+  bottom: 0;
+  border-left-width: 0.2mm;
+  margin-left: -0.1mm;
+}
+.cut.across {
+  left: 0;
+  right: 0;
+  border-top-width: 0.2mm;
+  margin-top: -0.1mm;
+}
+.test .grid > div {
+  box-sizing: border-box;
+  border: 0.3mm solid #000;
+  padding: 4mm;
+  text-align: center;
+  font-size: 11pt;
+  white-space: pre-line;
+}
+.ruler {
+  position: absolute;
+  left: 55mm;
+  top: 6mm;
+  width: 100mm;
+  border-top: 0.4mm solid #000;
+  text-align: center;
+  font-size: 8pt;
+}
+#sheets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8mm;
+}
+#sheets .sheet {
+  zoom: 0.4;
+  outline: 1mm solid #999;
+}
+@media print {
+  body {
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    background: #fff;
+  }
+  #measure,
+  body > :not(#printing),
+  #printing > :not(#sheets) {
+    display: none !important;
+  }
+  #printing {
+    display: block !important;
+  }
+  #sheets {
+    display: block;
+  }
+  #sheets .sheet {
+    display: none;
+    zoom: 1;
+    outline: 0;
+  }
+  body:not([data-print]) .sheet[data-sheet='fronts'],
+  body[data-print='fronts'] .sheet[data-sheet='fronts'],
+  body[data-print='backs'] .sheet[data-sheet='backs'],
+  body[data-print='test1'] .sheet[data-sheet='test1'],
+  body[data-print='test2'] .sheet[data-sheet='test2'] {
+    display: block !important;
+    break-after: page;
+  }
+}
+
+/* The card is measured in millimetres, so that it prints at its real size. */
+.card {
+  position: relative;
+  isolation: isolate; /* nothing on a card may cover the cutting lines */
+  box-sizing: border-box;
+  width: 63mm;
+  height: 88mm;
+  padding: 3mm;
+  background: var(--edge);
+  color: var(--ink);
+  overflow: hidden;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.face {
+  --pad: 2.5mm;
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2mm;
+  padding: var(--pad);
+  border-radius: 2mm;
+  background: var(--paper);
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2mm;
+  font-weight: 700;
+  font-size: 11pt;
+  min-height: 5mm;
+}
+.card-name {
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.card-number {
+  font-size: 14pt;
+  white-space: nowrap;
+}
+.card-picture {
+  height: 42mm;
+  flex: none;
+  border: 0.3mm solid var(--edge);
+  overflow: hidden;
+}
+.card-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.card-text {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  font-size: 8pt;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.layout-big .card-picture {
+  height: 57mm;
+}
+.layout-words .card-text {
+  order: 1;
+  flex: none;
+  height: 27mm;
+}
+.layout-words .card-picture {
+  order: 2;
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.face {
+  position: relative;
+  overflow: hidden;
+}
+.layout-full .face {
+  justify-content: space-between;
+}
+.layout-full .card-picture {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border: 0;
+}
+.layout-full .top,
+.layout-full .card-text {
+  position: relative;
+  z-index: 1;
+  background: var(--paper);
+  border-radius: 1.5mm;
+  padding: 0.8mm 1.5mm;
+}
+.layout-full .card-text {
+  flex: none;
+  max-height: 24mm;
+}
+.layout-full .card-text:empty {
+  display: none;
+}
+.layout-banner .card-picture {
+  order: 1;
+  height: 45mm;
+}
+.layout-banner .top {
+  order: 2;
+  background: var(--edge);
+  color: var(--paper);
+  margin: 0 calc(-1 * var(--pad));
+  padding: 1mm 3.5mm;
+}
+.layout-banner .card-text {
+  order: 3;
+}
+.layout-portrait .top {
+  justify-content: center;
+}
+.layout-portrait .card-picture {
+  align-self: center;
+  width: 40mm;
+  height: 40mm;
+  border-width: 0.8mm;
+  border-radius: 50%;
+}
+.layout-portrait .card-text {
+  text-align: center;
+}
+.border-square .face {
+  border-radius: 0;
+}
+.border-round .face {
+  border-radius: 8mm;
+  --pad: 3.5mm;
+  padding-block: 4mm;
+}
+.border-double .face {
+  border: 1.8mm double var(--edge);
+}
+.border-stitched .face {
+  --pad: 3.5mm;
+}
+.border-stitched .face::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 1.2mm;
+  border: 0.5mm dashed var(--edge);
+  border-radius: 1.5mm;
+}
+.border-corners .face {
+  border-radius: 0;
+  --pad: 3.5mm;
+}
+.corners {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--edge);
+  pointer-events: none;
+}
+.border-corners .corners {
+  display: block;
+}

@@ -1,21 +1,18 @@
-# Card game app: security
+# Card maker: security
 
 ## What we protect
-- The cards.
-- Friends' nicknames.
+Card designs and pictures, which may include photos of the owner or their friends.
 
 ## From whom
-- Mostly accidents: a wrong tap, a lost save.
-- Strangers changing the cards, if the app ever goes on the internet.
+- Accidents: lost or overwritten work.
+- Anything that would send the files off the computer.
 
 ## No worry here
-There is no money, no passwords and no private details, so bank-level protection is not needed.
+There are no accounts, passwords or payments, so no login protection is needed.
 
 ## Ask first
-- Putting the app on the internet.
-- Collecting anything about people.
-- Paying for a service.
-- Deleting saved cards.
+- Before adding anything that uses the internet.
+- Before adding anything that deletes or replaces saved cards.
 
 ## Agreed
-2026-12-29: "yes one screen is ok" (said to the three pages as shown)
+2026-12-29: "that fits, all three. yes" / "yes"
