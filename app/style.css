@@ -1,0 +1,36 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 18px/1.4 system-ui, sans-serif; background: #1f6f54; color: #222; }
+main { max-width: 34rem; margin: 0 auto; padding: 1rem; }
+h1 { color: #fff; text-align: center; margin: .5rem 0 1rem; }
+h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
+section { background: #fffaf0; border-radius: 14px; padding: 1rem; margin-bottom: 1rem; }
+.card { border: 3px solid #222; border-radius: 14px; background: #fff; min-height: 8rem; display: flex; align-items: center;
+  justify-content: center; text-align: center; font-size: 1.6rem; font-weight: 700; padding: 1rem; overflow-wrap: anywhere; }
+.buttons { display: flex; gap: .75rem; margin-top: .75rem; }
+button { font: inherit; font-weight: 700; min-height: 44px; padding: .5rem 1rem; border: 0; border-radius: 10px; background: #b3421f;
+  color: #fff; cursor: pointer; }
+button.big { flex: 1; min-height: 64px; font-size: 1.25rem; }
+button:disabled { background: #bbb4a8; color: #3d3a34; cursor: default; }
+.result { font-size: 1.3rem; font-weight: 700; text-align: center; min-height: 1.4em; margin: .75rem 0 0; }
+label { display: block; margin-bottom: .25rem; }
+input { font: inherit; width: 100%; min-height: 44px; padding: .4rem .6rem; border: 2px solid #777; border-radius: 8px; margin-bottom: .75rem; }
+.error { color: #a40000; font-weight: 700; }
+.error:empty { display: none; }
+#trouble { background: #fff; border-radius: 10px; padding: .75rem; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: flex; align-items: center; gap: .5rem; padding: .5rem 0; border-top: 1px solid #ddd3c0; }
+li span { flex: 1; overflow-wrap: anywhere; }
+#problem + h2, ul + h2, #cards + h2 { margin-top: 1rem; }
+button.quiet { background: #5c574e; }
+#backup { margin-bottom: .75rem; }
+.dice { display: flex; justify-content: center; gap: 1.25rem; margin-top: 1rem; }
+.dice:empty { display: none; }
+.die { width: 7.5rem; height: 7.5rem; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center;
+  padding: .7rem; background: #fff; border: 3px solid #222; border-radius: 22px; box-shadow: 0 5px 0 #0003; }
+.pip { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #222; }
+#chance { font-weight: 700; margin: -.25rem 0 .75rem; }
+#chance:empty { display: none; }
+[hidden] { display: none !important; }
+#scores { margin-bottom: .75rem; }
+#end { margin-top: .75rem; }
+#players { margin: .5rem 0; }

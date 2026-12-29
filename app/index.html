@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Card game</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Beat the card</h1>
+    <p id="trouble" class="error" role="alert"></p>
+
+    <section id="setup">
+      <h2>Players</h2>
+      <form id="join" novalidate>
+        <label for="nickname">Nickname</label>
+        <input id="nickname" autocomplete="off">
+        <button>Add player</button>
+      </form>
+      <p id="joinProblem" class="error" role="alert"></p>
+      <ul id="players"></ul>
+      <button id="start" type="button">Start game</button>
+    </section>
+
+    <section>
+      <h2 id="whose">Try a card</h2>
+      <ul id="scores"></ul>
+      <div id="card" class="card">No card drawn yet</div>
+      <div class="buttons">
+        <button id="draw" class="big">Draw a card</button>
+        <button id="roll" class="big" disabled>Roll the dice</button>
+      </div>
+      <div id="dice" class="dice"></div>
+      <p id="result" class="result" role="status"></p>
+      <button id="end" type="button" class="quiet" hidden>End game</button>
+    </section>
+
+    <section>
+      <h2>Make a card</h2>
+      <form id="make" novalidate>
+        <label for="name">Card name</label>
+        <input id="name" autocomplete="off">
+        <label for="number">Number (2 to 12)</label>
+        <input id="number" inputmode="numeric" autocomplete="off">
+        <p id="chance" role="status"></p>
+        <button id="save">Add card</button>
+        <button id="cancel" type="button" class="quiet" hidden>Cancel</button>
+      </form>
+      <p id="problem" class="error" role="alert"></p>
+      <h2>Your cards</h2>
+      <ul id="cards"></ul>
+      <h2>Backup</h2>
+      <button id="backup" type="button">Save a backup file</button>
+      <label for="restore">Load a backup file</label>
+      <input id="restore" type="file" accept=".json">
+      <p id="backupNote" role="status"></p>
+    </section>
+  </main>
+  <script src="rules.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
